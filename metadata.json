@@ -1,0 +1,5 @@
+{
+  "name": "Orbit - Project Tracker",
+  "description": "A modern, AI-powered project management tool similar to Linear or GitHub Projects. Plan, track, and generate tasks using Gemini.",
+  "requestFramePermissions": []
+}
