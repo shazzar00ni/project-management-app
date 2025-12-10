@@ -1,19 +1,31 @@
+
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-import { Task, Status, Priority } from '../types';
+import { Task, Priority, Column } from '../types';
 
 interface StatsViewProps {
   tasks: Task[];
+  columns: Column[];
 }
 
-export const StatsView: React.FC<StatsViewProps> = ({ tasks }) => {
+export const StatsView: React.FC<StatsViewProps> = ({ tasks, columns }) => {
   
-  // Data for Status
-  const statusData = Object.values(Status).map(status => ({
-    name: status,
-    count: tasks.filter(t => t.status === status).length,
-    color: status === Status.DONE ? '#10b981' : status === Status.IN_PROGRESS ? '#6366f1' : '#3f3f46'
-  })).filter(d => d.count > 0);
+  // Data for Status - Use dynamic columns
+  const statusData = columns.map(col => {
+      // Map Tailwind classes to hex for charts (simplified mapping)
+      let hexColor = '#3f3f46';
+      if (col.color.includes('emerald') || col.color.includes('green')) hexColor = '#10b981';
+      else if (col.color.includes('indigo') || col.color.includes('blue')) hexColor = '#6366f1';
+      else if (col.color.includes('red') || col.color.includes('rose')) hexColor = '#ef4444';
+      else if (col.color.includes('orange') || col.color.includes('amber')) hexColor = '#f97316';
+      else if (col.color.includes('yellow')) hexColor = '#eab308';
+      
+      return {
+        name: col.title,
+        count: tasks.filter(t => t.status === col.title).length,
+        color: hexColor
+      };
+  }).filter(d => d.count > 0);
 
   // Data for Priority
   const priorityData = Object.values(Priority).map(p => ({

@@ -1,5 +1,6 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
-import { Priority, Status, Task } from "../types";
+import { Priority, Task, Column } from "../types";
 
 // Helper to create a task ID
 const generateId = () => Math.random().toString(36).substr(2, 9);
@@ -14,7 +15,8 @@ interface GeneratedTask {
 export const generateProjectPlan = async (
   goal: string, 
   currentTasks: Task[],
-  projectId: string
+  projectId: string,
+  columns: Column[]
 ): Promise<Task[]> => {
   
   if (!process.env.API_KEY) {
@@ -23,6 +25,8 @@ export const generateProjectPlan = async (
   }
 
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const validStatusNames = columns.map(c => c.title).join(", ");
+  const defaultStatus = columns[1]?.title || columns[0]?.title || "Todo";
 
   const response = await ai.models.generateContent({
     model: "gemini-2.5-flash",
@@ -31,7 +35,8 @@ export const generateProjectPlan = async (
       The user wants to plan tasks for the following goal: "${goal}".
       
       Generate a list of concrete, actionable software development tasks.
-      Consider existing tasks to avoid duplicates (though you can't see them easily, just focus on the goal).
+      The available statuses for tasks are: ${validStatusNames}. By default, new tasks should be in "${defaultStatus}".
+      
       Return strictly a JSON array.
     `,
     config: {
@@ -69,7 +74,7 @@ export const generateProjectPlan = async (
       projectId: projectId,
       title: t.title,
       description: t.description,
-      status: Status.TODO, // Default to Todo
+      status: defaultStatus,
       priority: t.priority,
       createdAt: Date.now(),
       tags: t.tags,

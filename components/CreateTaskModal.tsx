@@ -1,21 +1,23 @@
+
 import React, { useState, useEffect } from 'react';
 import { X, Check } from 'lucide-react';
 import { Button } from './UI';
-import { Status, Priority, Task } from '../types';
+import { Priority, Task, Column } from '../types';
 
 interface CreateTaskModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (task: Omit<Task, 'id' | 'createdAt' | 'projectId'>) => void;
-  initialStatus?: Status;
+  initialStatus: string;
+  columns: Column[];
 }
 
 export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ 
-  isOpen, onClose, onSubmit, initialStatus = Status.TODO 
+  isOpen, onClose, onSubmit, initialStatus, columns
 }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<Status>(initialStatus);
+  const [status, setStatus] = useState<string>(initialStatus);
   const [priority, setPriority] = useState<Priority>(Priority.NO_PRIORITY);
   const [tags, setTags] = useState('');
 
@@ -39,7 +41,9 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         description,
         status,
         priority,
-        tags: tags.split(',').map(t => t.trim()).filter(Boolean)
+        tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+        subtasks: [],
+        attachments: []
     });
     onClose();
   };
@@ -89,9 +93,9 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                <select 
                  className="w-full bg-zinc-900 border border-zinc-700 rounded-md p-2 text-zinc-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                  value={status}
-                 onChange={(e) => setStatus(e.target.value as Status)}
+                 onChange={(e) => setStatus(e.target.value)}
                >
-                 {Object.values(Status).map(s => <option key={s} value={s}>{s}</option>)}
+                 {columns.map(c => <option key={c.id} value={c.title}>{c.title}</option>)}
                </select>
             </div>
             <div>

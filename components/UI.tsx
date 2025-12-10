@@ -1,6 +1,7 @@
+
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
-import { Priority, Status } from '../types';
+import { Priority } from '../types';
 
 // --- Badge ---
 export const Badge: React.FC<{ children: React.ReactNode; color?: string; className?: string }> = ({ children, color = 'bg-zinc-800 text-zinc-300', className = '' }) => (
@@ -32,7 +33,6 @@ export const PriorityBadge: React.FC<{ priority: Priority }> = ({ priority }) =>
         <span className="w-3 h-3 flex items-center justify-center bg-red-500/20 rounded-sm">!</span>
       ) : (
         <span className="w-3 h-3 flex items-center justify-center border border-current rounded-sm text-[8px] opacity-70">
-           {/* Simple visual indicator instead of icon to save import space */}
            {priority === Priority.LOW ? 'L' : priority === Priority.MEDIUM ? 'M' : priority === Priority.HIGH ? 'H' : '-'}
         </span>
       )}
@@ -41,17 +41,28 @@ export const PriorityBadge: React.FC<{ priority: Priority }> = ({ priority }) =>
   );
 };
 
-export const StatusBadge: React.FC<{ status: Status }> = ({ status }) => {
-  const styles: Record<Status, string> = {
-    [Status.BACKLOG]: 'border-zinc-700 text-zinc-500',
-    [Status.TODO]: 'border-zinc-600 text-zinc-300',
-    [Status.IN_PROGRESS]: 'border-indigo-500/50 text-indigo-400 bg-indigo-500/10',
-    [Status.DONE]: 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10',
-    [Status.CANCELED]: 'border-red-900/50 text-red-700 bg-red-900/10',
-  };
+export const StatusBadge: React.FC<{ status: string; color?: string }> = ({ status, color }) => {
+  // If a color class is provided (e.g., bg-indigo-500), we need to adapt it for a badge style
+  // usually columns have 'bg-color-500'. We want text-color-400 and bg-color-500/10.
+  
+  // Simple heuristic: if color is provided, try to extract the color name
+  let styleClass = 'border-zinc-700 text-zinc-400 bg-zinc-800/30';
+  
+  if (color) {
+      // Assuming format 'bg-color-500'
+      const match = color.match(/bg-([a-z]+)-(\d+)/);
+      if (match) {
+          const colorName = match[1];
+          // Construct badge style
+          styleClass = `border-${colorName}-500/30 text-${colorName}-400 bg-${colorName}-500/10`;
+      } else if (color.startsWith('bg-')) {
+          // Fallback if regex fails but starts with bg-
+          styleClass = `border-zinc-700 text-zinc-300 ${color} bg-opacity-10`;
+      }
+  }
 
   return (
-    <span className={`inline-flex items-center px-2 py-1 rounded-full border text-xs font-medium ${styles[status]}`}>
+    <span className={`inline-flex items-center px-2 py-1 rounded-full border text-xs font-medium ${styleClass}`}>
       {status}
     </span>
   );

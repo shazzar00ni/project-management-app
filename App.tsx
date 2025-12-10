@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Layout, Sidebar, Search, Plus, Bell, Sparkles, BarChart2, List, Kanban, Settings } from 'lucide-react';
-import { Project, Task, ViewMode, Status } from './types';
-import { INITIAL_PROJECTS, INITIAL_TASKS } from './constants';
+import { Project, Task, ViewMode, Column } from './types';
+import { INITIAL_PROJECTS, INITIAL_TASKS, INITIAL_COLUMNS } from './constants';
 import { Board } from './components/Board';
 import { ListView } from './components/ListView';
 import { StatsView } from './components/StatsView';
@@ -9,11 +9,13 @@ import { Button } from './components/UI';
 import { AIModal } from './components/AIModal';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { TaskDetailModal } from './components/TaskDetailModal';
+import { CustomizeBoardModal } from './components/CustomizeBoardModal';
 
 const App: React.FC = () => {
   // --- State ---
   const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  const [columns, setColumns] = useState<Column[]>(INITIAL_COLUMNS);
   const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECTS[0].id);
   const [viewMode, setViewMode] = useState<ViewMode>('board');
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
@@ -21,22 +23,32 @@ const App: React.FC = () => {
   
   // Create Task Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [createTaskInitialStatus, setCreateTaskInitialStatus] = useState<Status>(Status.TODO);
+  const [createTaskInitialStatus, setCreateTaskInitialStatus] = useState<string>('Todo');
 
   // Task Details Modal State
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+
+  // Board Customization Modal State
+  const [isCustomizeModalOpen, setIsCustomizeModalOpen] = useState(false);
 
   // --- Persistence ---
   useEffect(() => {
     const storedTasks = localStorage.getItem('orbit_tasks');
     const storedProjects = localStorage.getItem('orbit_projects');
+    const storedColumns = localStorage.getItem('orbit_columns');
+    
     if (storedTasks) setTasks(JSON.parse(storedTasks));
     if (storedProjects) setProjects(JSON.parse(storedProjects));
+    if (storedColumns) setColumns(JSON.parse(storedColumns));
   }, []);
 
   useEffect(() => {
     localStorage.setItem('orbit_tasks', JSON.stringify(tasks));
   }, [tasks]);
+
+  useEffect(() => {
+    localStorage.setItem('orbit_columns', JSON.stringify(columns));
+  }, [columns]);
 
   // --- Derived State ---
   const activeProject = projects.find(p => p.id === activeProjectId);
@@ -65,8 +77,10 @@ const App: React.FC = () => {
   };
 
   // Create Task Handlers
-  const handleOpenCreateTask = (status: Status = Status.TODO) => {
-    setCreateTaskInitialStatus(status);
+  const handleOpenCreateTask = (status?: string) => {
+    // Default to the second column (usually Todo) if not specified, or the first one if that fails
+    const initial = status || columns[1]?.title || columns[0]?.title || 'Todo';
+    setCreateTaskInitialStatus(initial);
     setIsCreateModalOpen(true);
   };
 
@@ -89,23 +103,26 @@ const App: React.FC = () => {
       case 'board':
         return (
           <Board 
-            tasks={projectTasks} 
+            tasks={projectTasks}
+            columns={columns}
             onTaskUpdate={handleTaskUpdate} 
             onTaskDelete={handleTaskDelete}
             onOpenCreateTask={handleOpenCreateTask}
             onTaskClick={setSelectedTask}
+            onOpenSettings={() => setIsCustomizeModalOpen(true)}
           />
         );
       case 'list':
         return (
           <ListView 
-            tasks={projectTasks} 
+            tasks={projectTasks}
+            columns={columns}
             onTaskUpdate={handleTaskUpdate}
             onTaskClick={setSelectedTask} 
           />
         );
       case 'stats':
-        return <StatsView tasks={projectTasks} />;
+        return <StatsView tasks={projectTasks} columns={columns} />;
       default:
         return null;
     }
@@ -223,7 +240,7 @@ const App: React.FC = () => {
                AI Plan
              </Button>
              
-             <Button variant="primary" icon={Plus} onClick={() => handleOpenCreateTask(Status.TODO)}>
+             <Button variant="primary" icon={Plus} onClick={() => handleOpenCreateTask()}>
                New Issue
              </Button>
           </div>
@@ -239,6 +256,7 @@ const App: React.FC = () => {
       {isAIModalOpen && (
         <AIModal 
           projectId={activeProjectId} 
+          columns={columns}
           onClose={() => setIsAIModalOpen(false)} 
           onTasksGenerated={handleTasksGenerated} 
         />
@@ -250,15 +268,26 @@ const App: React.FC = () => {
           onClose={() => setIsCreateModalOpen(false)}
           onSubmit={handleCreateTaskSubmit}
           initialStatus={createTaskInitialStatus}
+          columns={columns}
         />
       )}
 
       {selectedTask && (
         <TaskDetailModal
           task={selectedTask}
+          columns={columns}
           onClose={() => setSelectedTask(null)}
           onUpdate={handleTaskUpdate}
           onDelete={handleTaskDelete}
+        />
+      )}
+
+      {isCustomizeModalOpen && (
+        <CustomizeBoardModal
+          isOpen={isCustomizeModalOpen}
+          onClose={() => setIsCustomizeModalOpen(false)}
+          columns={columns}
+          onUpdateColumns={setColumns}
         />
       )}
     </div>

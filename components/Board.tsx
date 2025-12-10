@@ -1,27 +1,30 @@
+
 import React from 'react';
-import { MoreHorizontal, Plus, Calendar, UserCircle, CheckSquare } from 'lucide-react';
-import { Task, Status, Priority } from '../types';
-import { StatusBadge, PriorityBadge, Badge } from './UI';
+import { MoreHorizontal, Plus, Settings } from 'lucide-react';
+import { Task, Column } from '../types';
+import { PriorityBadge, Badge } from './UI';
 
 interface BoardProps {
   tasks: Task[];
+  columns: Column[];
   onTaskUpdate: (task: Task) => void;
   onTaskDelete: (taskId: string) => void;
-  onOpenCreateTask: (status: Status) => void;
+  onOpenCreateTask: (status: string) => void;
   onTaskClick: (task: Task) => void;
+  onOpenSettings: () => void;
 }
 
-const COLUMNS = [Status.TODO, Status.IN_PROGRESS, Status.DONE];
-
-export const Board: React.FC<BoardProps> = ({ tasks, onTaskUpdate, onTaskDelete, onOpenCreateTask, onTaskClick }) => {
+export const Board: React.FC<BoardProps> = ({ 
+  tasks, columns, onTaskUpdate, onTaskDelete, onOpenCreateTask, onTaskClick, onOpenSettings 
+}) => {
   
-  const getTasksByStatus = (status: Status) => tasks.filter((t) => t.status === status);
+  const getTasksByStatus = (status: string) => tasks.filter((t) => t.status === status);
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('taskId', taskId);
   };
 
-  const handleDrop = (e: React.DragEvent, status: Status) => {
+  const handleDrop = (e: React.DragEvent, status: string) => {
     e.preventDefault();
     const taskId = e.dataTransfer.getData('taskId');
     const task = tasks.find(t => t.id === taskId);
@@ -35,43 +38,57 @@ export const Board: React.FC<BoardProps> = ({ tasks, onTaskUpdate, onTaskDelete,
   };
 
   return (
-    <div className="flex h-full gap-6 overflow-x-auto pb-4">
-      {COLUMNS.map((status) => (
-        <div 
-          key={status} 
-          className="flex-shrink-0 w-80 flex flex-col gap-3"
-          onDrop={(e) => handleDrop(e, status)}
-          onDragOver={handleDragOver}
-        >
-          <div className="flex items-center justify-between px-1">
-            <h3 className="font-medium text-zinc-400 flex items-center gap-2">
-              {status}
-              <span className="bg-zinc-800 text-zinc-500 text-xs px-2 py-0.5 rounded-full">
-                {getTasksByStatus(status).length}
-              </span>
-            </h3>
+    <div className="flex flex-col h-full">
+        {/* Helper for empty states or configuration */}
+        <div className="flex justify-end mb-2 px-2">
             <button 
-              onClick={() => onOpenCreateTask(status)}
-              className="text-zinc-600 hover:text-zinc-400 hover:bg-zinc-800 p-1 rounded transition-colors"
-              title={`Add ${status} task`}
+                onClick={onOpenSettings}
+                className="text-xs flex items-center gap-1 text-zinc-500 hover:text-zinc-300 transition-colors"
             >
-              <Plus size={16} />
+                <Settings size={12} /> Customize Board
             </button>
-          </div>
-
-          <div className="flex-1 flex flex-col gap-3 min-h-[200px]">
-            {getTasksByStatus(status).map((task) => (
-              <TaskCard 
-                key={task.id} 
-                task={task} 
-                onUpdate={onTaskUpdate}
-                onDragStart={handleDragStart}
-                onClick={() => onTaskClick(task)}
-              />
-            ))}
-          </div>
         </div>
-      ))}
+
+        <div className="flex h-full gap-6 overflow-x-auto pb-4 px-1">
+        {columns.map((column) => (
+            <div 
+            key={column.id} 
+            className="flex-shrink-0 w-80 flex flex-col gap-3"
+            onDrop={(e) => handleDrop(e, column.title)}
+            onDragOver={handleDragOver}
+            >
+            <div className="flex items-center justify-between px-1">
+                <h3 className="font-medium text-zinc-400 flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full ${column.color}`}></span>
+                {column.title}
+                <span className="bg-zinc-800 text-zinc-500 text-xs px-2 py-0.5 rounded-full">
+                    {getTasksByStatus(column.title).length}
+                </span>
+                </h3>
+                <button 
+                onClick={() => onOpenCreateTask(column.title)}
+                className="text-zinc-600 hover:text-zinc-400 hover:bg-zinc-800 p-1 rounded transition-colors"
+                title={`Add ${column.title} task`}
+                >
+                <Plus size={16} />
+                </button>
+            </div>
+
+            <div className="flex-1 flex flex-col gap-3 min-h-[200px]">
+                {getTasksByStatus(column.title).map((task) => (
+                <TaskCard 
+                    key={task.id} 
+                    task={task} 
+                    onUpdate={onTaskUpdate}
+                    onDragStart={handleDragStart}
+                    onClick={() => onTaskClick(task)}
+                />
+                ))}
+            </div>
+            </div>
+        ))}
+        <div className="w-10 flex-shrink-0"></div> {/* Spacer */}
+        </div>
     </div>
   );
 };
@@ -118,9 +135,8 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onUpdate, onDragStart, onClic
         <div className="flex items-center gap-3">
             <PriorityBadge priority={task.priority} />
             {task.subtasks.length > 0 && (
-                <div className="flex items-center gap-1 text-xs text-zinc-500" title="Subtasks">
-                    <CheckSquare size={12} />
-                    <span>{completedSubtasks}/{task.subtasks.length}</span>
+                <div className="flex items-center gap-1 text-xs text-zinc-500">
+                   {completedSubtasks}/{task.subtasks.length}
                 </div>
             )}
         </div>
@@ -130,9 +146,6 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onUpdate, onDragStart, onClic
              <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[9px] font-bold text-white">
                {task.assignee.charAt(0)}
              </div>
-          )}
-          {!task.assignee && (
-            <UserCircle size={16} className="text-zinc-600" />
           )}
         </div>
       </div>

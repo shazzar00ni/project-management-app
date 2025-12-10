@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { generateProjectPlan } from '../services/geminiService';
-import { Task } from '../types';
+import { Task, Column } from '../types';
 import { Button } from './UI';
 
 interface AIModalProps {
   projectId: string;
+  columns: Column[];
   onClose: () => void;
   onTasksGenerated: (tasks: Task[]) => void;
 }
 
-export const AIModal: React.FC<AIModalProps> = ({ projectId, onClose, onTasksGenerated }) => {
+export const AIModal: React.FC<AIModalProps> = ({ projectId, columns, onClose, onTasksGenerated }) => {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export const AIModal: React.FC<AIModalProps> = ({ projectId, onClose, onTasksGen
     setError(null);
     try {
       // Mock existing tasks for now as empty array, or pass real ones if needed contextually
-      const tasks = await generateProjectPlan(prompt, [], projectId);
+      const tasks = await generateProjectPlan(prompt, [], projectId, columns);
       onTasksGenerated(tasks);
       onClose();
     } catch (err) {

@@ -1,17 +1,19 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { X, CheckSquare, Plus, Trash2, Calendar, Tag, UserCircle, Check, CalendarClock, Paperclip, ChevronRight, ChevronDown, FileIcon, Download, Flag } from 'lucide-react';
-import { Task, Subtask, Status, Priority, Attachment } from '../types';
+import { Task, Subtask, Priority, Attachment, Column } from '../types';
 import { Button, StatusBadge, PriorityBadge, Badge } from './UI';
 import { MOCK_USERS } from '../constants';
 
 interface TaskDetailModalProps {
   task: Task;
+  columns: Column[];
   onClose: () => void;
   onUpdate: (task: Task) => void;
   onDelete: (taskId: string) => void;
 }
 
-export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose, onUpdate, onDelete }) => {
+export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, columns, onClose, onUpdate, onDelete }) => {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description);
   
@@ -49,6 +51,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
   }, [task.id]);
 
   const handleSaveTitleDesc = () => {
+    // Prevent saving empty title
+    if (!title.trim()) {
+        setTitle(task.title);
+        return;
+    }
+
     if (title !== task.title || description !== task.description) {
       onUpdate({ ...task, title, description });
     }
@@ -211,6 +219,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
     }
   };
 
+  // Helper for Status Badge Color
+  const getCurrentStatusColor = () => {
+      const col = columns.find(c => c.title === task.status);
+      return col ? col.color : undefined;
+  };
+
   // Calculate progress
   const completedSubtasks = task.subtasks.filter(st => st.completed).length;
   const progress = task.subtasks.length > 0 
@@ -228,7 +242,19 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
           <div className="flex-1 mr-4">
              <div className="flex items-center gap-2 mb-2">
                 <span className="text-xs font-mono text-zinc-500">#{task.id.slice(-4)}</span>
-                <StatusBadge status={task.status} />
+                
+                {/* Status Dropdown */}
+                <div className="relative group/status">
+                     <select
+                        value={task.status}
+                        onChange={(e) => onUpdate({ ...task, status: e.target.value })}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                     >
+                        {columns.map(c => <option key={c.id} value={c.title}>{c.title}</option>)}
+                     </select>
+                     <StatusBadge status={task.status} color={getCurrentStatusColor()} />
+                </div>
+
                 <PriorityBadge priority={task.priority} />
              </div>
              
@@ -249,7 +275,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                          setIsEditingTitle(false);
                      }
                  }}
-                 className="bg-zinc-900 border border-indigo-500/50 rounded px-2 py-1 text-xl font-semibold text-zinc-100 w-full focus:outline-none placeholder-zinc-600"
+                 className="bg-zinc-900 border border-indigo-500/50 rounded px-2 py-1 text-xl font-semibold text-zinc-100 w-full focus:outline-none placeholder-zinc-600 -ml-2"
                  placeholder="Task title"
                />
              ) : (
@@ -567,20 +593,31 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                        
                        <div className="flex items-center justify-between text-sm">
                           <span className="text-zinc-400 flex items-center gap-2" title="Due Date"><CalendarClock size={16} /> Due Date</span>
-                          <input 
-                            type="date"
-                            className="bg-transparent text-zinc-200 text-sm focus:bg-zinc-800 rounded px-1 py-0.5 outline-none text-right cursor-pointer"
-                            style={{ colorScheme: 'dark' }} 
-                            value={task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : ''}
-                            onChange={(e) => {
-                                const val = e.target.value;
-                                if (val) {
-                                    onUpdate({ ...task, dueDate: new Date(val).getTime() });
-                                } else {
-                                    onUpdate({ ...task, dueDate: undefined });
-                                }
-                            }}
-                          />
+                          <div className="flex items-center gap-1">
+                              <input 
+                                type="date"
+                                className="bg-transparent text-zinc-200 text-sm focus:bg-zinc-800 rounded px-1 py-0.5 outline-none text-right cursor-pointer"
+                                style={{ colorScheme: 'dark' }} 
+                                value={task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : ''}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (val) {
+                                        onUpdate({ ...task, dueDate: new Date(val).getTime() });
+                                    } else {
+                                        onUpdate({ ...task, dueDate: undefined });
+                                    }
+                                }}
+                              />
+                              {task.dueDate && (
+                                <button 
+                                  onClick={() => onUpdate({ ...task, dueDate: undefined })}
+                                  className="text-zinc-500 hover:text-zinc-300 p-0.5"
+                                  title="Clear Due Date"
+                                >
+                                    <X size={12} />
+                                </button>
+                              )}
+                          </div>
                        </div>
 
                        <div className="flex items-center justify-between text-sm">
@@ -605,4 +642,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                  </div>
 
                  <div className="pt-6 border-t border-border">
-                    <Button variant="danger" className="w-full justify-center" onClick={handleDeleteTask} icon
+                    <Button variant="danger" className="w-full justify-center" onClick={handleDeleteTask} icon={Trash2}>
+                       Delete Task
+                    </Button>
+                 </div>
+              </div>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,24 +1,31 @@
+
 import React from 'react';
-import { Task, Status, Priority } from '../types';
-import { PriorityBadge, StatusBadge } from './UI';
+import { Task, Priority, Column } from '../types';
+import { StatusBadge } from './UI';
 import { CheckSquare } from 'lucide-react';
 
 interface ListViewProps {
   tasks: Task[];
+  columns: Column[];
   onTaskUpdate: (task: Task) => void;
   onTaskClick: (task: Task) => void;
 }
 
-export const ListView: React.FC<ListViewProps> = ({ tasks, onTaskUpdate, onTaskClick }) => {
+export const ListView: React.FC<ListViewProps> = ({ tasks, columns, onTaskUpdate, onTaskClick }) => {
   
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>, task: Task) => {
     e.stopPropagation();
-    onTaskUpdate({ ...task, status: e.target.value as Status });
+    onTaskUpdate({ ...task, status: e.target.value });
   };
 
   const handlePriorityChange = (e: React.ChangeEvent<HTMLSelectElement>, task: Task) => {
     e.stopPropagation();
     onTaskUpdate({ ...task, priority: e.target.value as Priority });
+  };
+
+  const getStatusColor = (status: string) => {
+      const col = columns.find(c => c.title === status);
+      return col ? col.color : undefined;
   };
 
   return (
@@ -57,14 +64,19 @@ export const ListView: React.FC<ListViewProps> = ({ tasks, onTaskUpdate, onTaskC
                     <div className="text-xs text-zinc-500 truncate max-w-md">{task.description}</div>
                 </td>
                 <td className="px-4 py-3">
-                    <select 
-                    className="bg-transparent text-xs text-zinc-400 border-none outline-none cursor-pointer hover:text-zinc-200 focus:bg-zinc-800 rounded px-1"
-                    value={task.status}
-                    onChange={(e) => handleStatusChange(e, task)}
-                    onClick={(e) => e.stopPropagation()}
-                    >
-                    {Object.values(Status).map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    <div className="relative inline-block">
+                        <select 
+                        className="bg-transparent text-xs text-zinc-400 border-none outline-none cursor-pointer hover:text-zinc-200 focus:bg-zinc-800 rounded px-1 appearance-none pr-4"
+                        value={task.status}
+                        onChange={(e) => handleStatusChange(e, task)}
+                        onClick={(e) => e.stopPropagation()}
+                        >
+                        {columns.map(col => <option key={col.id} value={col.title} className="bg-zinc-900">{col.title}</option>)}
+                        </select>
+                        <span className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2">
+                            <StatusBadge status={task.status} color={getStatusColor(task.status)} />
+                        </span>
+                    </div>
                 </td>
                 <td className="px-4 py-3">
                     <select 

@@ -1,4 +1,13 @@
-import { Project, Status, Priority, Task } from './types';
+
+import { Project, Priority, Task, Column } from './types';
+
+export const INITIAL_COLUMNS: Column[] = [
+  { id: 'Backlog', title: 'Backlog', color: 'bg-zinc-500' },
+  { id: 'Todo', title: 'Todo', color: 'bg-zinc-400' },
+  { id: 'In Progress', title: 'In Progress', color: 'bg-indigo-500' },
+  { id: 'Done', title: 'Done', color: 'bg-emerald-500' },
+  { id: 'Canceled', title: 'Canceled', color: 'bg-red-500' },
+];
 
 export const INITIAL_PROJECTS: Project[] = [
   {
@@ -23,7 +32,7 @@ export const INITIAL_TASKS: Task[] = [
     projectId: 'p-1',
     title: 'Setup React Repository',
     description: 'Initialize the project using React 18 and TypeScript.',
-    status: Status.DONE,
+    status: 'Done',
     priority: Priority.HIGH,
     createdAt: Date.now() - 10000000,
     tags: ['dev', 'setup'],
@@ -38,7 +47,7 @@ export const INITIAL_TASKS: Task[] = [
     projectId: 'p-1',
     title: 'Integrate Gemini API',
     description: 'Implement the service layer to talk to Google GenAI.',
-    status: Status.IN_PROGRESS,
+    status: 'In Progress',
     priority: Priority.URGENT,
     createdAt: Date.now() - 5000000,
     tags: ['ai', 'backend'],
@@ -54,7 +63,7 @@ export const INITIAL_TASKS: Task[] = [
     projectId: 'p-1',
     title: 'Design Task Card Component',
     description: 'Create a reusable card component with Tailwind.',
-    status: Status.TODO,
+    status: 'Todo',
     priority: Priority.MEDIUM,
     createdAt: Date.now(),
     tags: ['ui', 'design'],
@@ -66,7 +75,7 @@ export const INITIAL_TASKS: Task[] = [
     projectId: 'p-2',
     title: 'Draft Blog Post',
     description: 'Write the announcement post for the new features.',
-    status: Status.TODO,
+    status: 'Todo',
     priority: Priority.LOW,
     createdAt: Date.now(),
     tags: ['content'],

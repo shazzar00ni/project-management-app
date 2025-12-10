@@ -1,10 +1,3 @@
-export enum Status {
-  BACKLOG = 'Backlog',
-  TODO = 'Todo',
-  IN_PROGRESS = 'In Progress',
-  DONE = 'Done',
-  CANCELED = 'Canceled'
-}
 
 export enum Priority {
   NO_PRIORITY = 'No Priority',
@@ -37,7 +30,7 @@ export interface Task {
   projectId: string;
   title: string;
   description: string;
-  status: Status;
+  status: string; // Changed from enum to string for dynamic columns
   priority: Priority;
   createdAt: number;
   dueDate?: number;
@@ -53,6 +46,12 @@ export interface Project {
   description: string;
   icon: string; 
   color: string; 
+}
+
+export interface Column {
+  id: string;
+  title: string;
+  color: string; // Tailwind class or hex
 }
 
 export type ViewMode = 'board' | 'list' | 'stats';
