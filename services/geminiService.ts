@@ -79,7 +79,8 @@ export const generateProjectPlan = async (
       createdAt: Date.now(),
       tags: t.tags,
       subtasks: [],
-      attachments: []
+      attachments: [],
+      links: []
     }));
   } catch (e) {
     console.error("Failed to parse Gemini response", e);

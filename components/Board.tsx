@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { MoreHorizontal, Plus, Settings } from 'lucide-react';
+import React, { useState } from 'react';
+import { MoreHorizontal, Plus, Settings, Trash2 } from 'lucide-react';
 import { Task, Column } from '../types';
 import { PriorityBadge, Badge } from './UI';
 
@@ -80,6 +80,7 @@ export const Board: React.FC<BoardProps> = ({
                     key={task.id} 
                     task={task} 
                     onUpdate={onTaskUpdate}
+                    onDelete={() => onTaskDelete(task.id)}
                     onDragStart={handleDragStart}
                     onClick={() => onTaskClick(task)}
                 />
@@ -96,11 +97,13 @@ export const Board: React.FC<BoardProps> = ({
 interface TaskCardProps {
   task: Task;
   onUpdate: (task: Task) => void;
+  onDelete: () => void;
   onDragStart: (e: React.DragEvent, taskId: string) => void;
   onClick: () => void;
 }
 
-const TaskCard: React.FC<TaskCardProps> = ({ task, onUpdate, onDragStart, onClick }) => {
+const TaskCard: React.FC<TaskCardProps> = ({ task, onUpdate, onDelete, onDragStart, onClick }) => {
+  const [showMenu, setShowMenu] = useState(false);
   const completedSubtasks = task.subtasks.filter(st => st.completed).length;
   
   return (
@@ -108,14 +111,41 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onUpdate, onDragStart, onClic
       draggable
       onDragStart={(e) => onDragStart(e, task.id)}
       onClick={onClick}
-      className="group bg-surface border border-border rounded-lg p-4 shadow-sm hover:border-zinc-500 transition-colors cursor-pointer active:cursor-grabbing select-none"
+      className="group bg-surface border border-border rounded-lg p-4 shadow-sm hover:border-zinc-500 transition-colors cursor-pointer active:cursor-grabbing select-none relative"
     >
       <div className="flex justify-between items-start mb-2">
         <span className="text-xs text-zinc-500 font-mono">#{task.id.slice(-4)}</span>
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-          <button className="text-zinc-500 hover:text-zinc-300">
-             <MoreHorizontal size={14} />
-          </button>
+        
+        {/* Card Menu */}
+        <div className="relative">
+             <div className={`opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 ${showMenu ? 'opacity-100' : ''}`}>
+                <button 
+                    className="text-zinc-500 hover:text-zinc-300 p-0.5 rounded hover:bg-zinc-800"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setShowMenu(!showMenu);
+                    }}
+                >
+                    <MoreHorizontal size={14} />
+                </button>
+             </div>
+             
+             {showMenu && (
+                 <>
+                    <div className="fixed inset-0 z-10" onClick={(e) => { e.stopPropagation(); setShowMenu(false); }} />
+                    <div className="absolute right-0 top-full mt-1 w-32 bg-zinc-800 border border-zinc-700 rounded shadow-lg z-20 py-1 flex flex-col">
+                        <button 
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onDelete();
+                            }}
+                            className="text-left px-3 py-2 text-xs text-red-400 hover:bg-zinc-700/50 flex items-center gap-2"
+                        >
+                            <Trash2 size={12} /> Delete
+                        </button>
+                    </div>
+                 </>
+             )}
         </div>
       </div>
       

@@ -1,5 +1,5 @@
 
-import { Project, Priority, Task, Column } from './types';
+import { Project, Priority, Task, Column, Notification } from './types';
 
 export const INITIAL_COLUMNS: Column[] = [
   { id: 'Backlog', title: 'Backlog', color: 'bg-zinc-500' },
@@ -40,7 +40,8 @@ export const INITIAL_TASKS: Task[] = [
       { id: 's-1', title: 'Install dependencies', completed: true },
       { id: 's-2', title: 'Configure Tailwind', completed: true }
     ],
-    attachments: []
+    attachments: [],
+    links: []
   },
   {
     id: 't-2',
@@ -56,7 +57,8 @@ export const INITIAL_TASKS: Task[] = [
       { id: 's-4', title: 'Implement generateProjectPlan', completed: true },
       { id: 's-5', title: 'Error handling', completed: false }
     ],
-    attachments: []
+    attachments: [],
+    links: []
   },
   {
     id: 't-3',
@@ -68,7 +70,8 @@ export const INITIAL_TASKS: Task[] = [
     createdAt: Date.now(),
     tags: ['ui', 'design'],
     subtasks: [],
-    attachments: []
+    attachments: [],
+    links: []
   },
   {
     id: 't-4',
@@ -80,7 +83,8 @@ export const INITIAL_TASKS: Task[] = [
     createdAt: Date.now(),
     tags: ['content'],
     subtasks: [],
-    attachments: []
+    attachments: [],
+    links: []
   }
 ];
 
@@ -93,4 +97,31 @@ export const MOCK_USERS = [
   'Jamie',
   'Riley',
   'Me'
+];
+
+export const MOCK_NOTIFICATIONS: Notification[] = [
+    {
+        id: 'n-1',
+        title: 'Welcome to Orbit',
+        message: 'Get started by creating your first task or using the AI planner.',
+        time: 'Just now',
+        read: false,
+        type: 'info'
+    },
+    {
+        id: 'n-2',
+        title: 'Project Created',
+        message: 'Orbit App Development project has been successfully initialized.',
+        time: '1 hour ago',
+        read: true,
+        type: 'success'
+    },
+    {
+        id: 'n-3',
+        title: 'Task Overdue',
+        message: 'Draft Blog Post was due yesterday.',
+        time: '2 hours ago',
+        read: false,
+        type: 'warning'
+    }
 ];

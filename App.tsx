@@ -1,7 +1,8 @@
+
 import React, { useState, useEffect } from 'react';
 import { Layout, Sidebar, Search, Plus, Bell, Sparkles, BarChart2, List, Kanban, Settings } from 'lucide-react';
-import { Project, Task, ViewMode, Column } from './types';
-import { INITIAL_PROJECTS, INITIAL_TASKS, INITIAL_COLUMNS } from './constants';
+import { Project, Task, ViewMode, Column, Notification } from './types';
+import { INITIAL_PROJECTS, INITIAL_TASKS, INITIAL_COLUMNS, MOCK_NOTIFICATIONS } from './constants';
 import { Board } from './components/Board';
 import { ListView } from './components/ListView';
 import { StatsView } from './components/StatsView';
@@ -10,6 +11,8 @@ import { AIModal } from './components/AIModal';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { TaskDetailModal } from './components/TaskDetailModal';
 import { CustomizeBoardModal } from './components/CustomizeBoardModal';
+import { NotificationsModal } from './components/NotificationsModal';
+import { SettingsModal } from './components/SettingsModal';
 
 const App: React.FC = () => {
   // --- State ---
@@ -31,6 +34,11 @@ const App: React.FC = () => {
   // Board Customization Modal State
   const [isCustomizeModalOpen, setIsCustomizeModalOpen] = useState(false);
 
+  // New Global Modals State
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
+
   // --- Persistence ---
   useEffect(() => {
     const storedTasks = localStorage.getItem('orbit_tasks');
@@ -49,6 +57,10 @@ const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('orbit_columns', JSON.stringify(columns));
   }, [columns]);
+  
+  useEffect(() => {
+    localStorage.setItem('orbit_projects', JSON.stringify(projects));
+  }, [projects]);
 
   // --- Derived State ---
   const activeProject = projects.find(p => p.id === activeProjectId);
@@ -91,10 +103,32 @@ const App: React.FC = () => {
         projectId: activeProjectId,
         createdAt: Date.now(),
         assignee: 'Me', // Default assignee
-        subtasks: [] // Initialize empty subtasks
+        subtasks: [], // Initialize empty subtasks
+        attachments: [],
+        links: []
     };
     setTasks(prev => [...prev, newTask]);
     setIsCreateModalOpen(false);
+  };
+
+  const handleAddProject = () => {
+    const name = window.prompt("Enter project name:");
+    if (name) {
+        const newProject: Project = {
+            id: `p-${Math.random().toString(36).substr(2, 9)}`,
+            name,
+            description: 'New Project',
+            icon: 'Folder',
+            color: 'bg-zinc-500'
+        };
+        setProjects(prev => [...prev, newProject]);
+        setActiveProjectId(newProject.id);
+    }
+  };
+
+  const handleResetData = () => {
+      localStorage.clear();
+      window.location.reload();
   };
 
   // --- Render Helpers ---
@@ -144,7 +178,9 @@ const App: React.FC = () => {
           <div>
             <div className="flex items-center justify-between px-2 mb-2">
               <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Projects</span>
-              <Plus size={14} className="text-zinc-500 cursor-pointer hover:text-zinc-300" />
+              <button onClick={handleAddProject} className="text-zinc-500 cursor-pointer hover:text-zinc-300">
+                <Plus size={14} />
+              </button>
             </div>
             <div className="space-y-0.5">
               {projects.map(project => (
@@ -164,14 +200,23 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Navigation Links (Mock) */}
+          {/* Navigation Links */}
           <div>
             <div className="px-2 mb-2 text-xs font-semibold text-zinc-500 uppercase tracking-wider">Workspace</div>
             <nav className="space-y-0.5">
-              <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 rounded-md">
+              <button 
+                onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-all ${isNotificationsOpen ? 'bg-zinc-800 text-zinc-200' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'}`}
+              >
                  <Bell size={16} /> Notifications
+                 {notifications.filter(n => !n.read).length > 0 && (
+                     <span className="ml-auto w-2 h-2 rounded-full bg-indigo-500"></span>
+                 )}
               </button>
-              <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 rounded-md">
+              <button 
+                onClick={() => setIsSettingsOpen(true)}
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 rounded-md"
+              >
                  <Settings size={16} /> Settings
               </button>
             </nav>
@@ -247,8 +292,15 @@ const App: React.FC = () => {
         </header>
 
         {/* View Content */}
-        <div className="flex-1 overflow-x-hidden overflow-y-auto p-6 bg-background">
+        <div className="flex-1 overflow-x-hidden overflow-y-auto p-6 bg-background relative">
           {renderView()}
+          
+          {/* Notifications Modal Positioned relative to Sidebar link is tricky, so using fixed positioning */}
+          <NotificationsModal 
+            isOpen={isNotificationsOpen} 
+            onClose={() => setIsNotificationsOpen(false)}
+            notifications={notifications}
+          />
         </div>
       </main>
 
@@ -275,10 +327,12 @@ const App: React.FC = () => {
       {selectedTask && (
         <TaskDetailModal
           task={selectedTask}
+          allTasks={tasks} // Pass all tasks here
           columns={columns}
           onClose={() => setSelectedTask(null)}
           onUpdate={handleTaskUpdate}
           onDelete={handleTaskDelete}
+          onSelectTask={setSelectedTask} // Allow navigation
         />
       )}
 
@@ -288,6 +342,19 @@ const App: React.FC = () => {
           onClose={() => setIsCustomizeModalOpen(false)}
           columns={columns}
           onUpdateColumns={setColumns}
+        />
+      )}
+
+      {isSettingsOpen && (
+        <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            onOpenBoardCustomization={() => {
+                setIsSettingsOpen(false); // Close settings to show board modal
+                setIsCustomizeModalOpen(true);
+            }}
+            onResetData={handleResetData}
+            tasks={tasks}
         />
       )}
     </div>
